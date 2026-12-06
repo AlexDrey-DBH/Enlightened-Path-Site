@@ -188,7 +188,7 @@ def update_card_region(page: Path, posts: list[dict]) -> None:
     region = f"{CARD_START}{cards}{CARD_END}"
     pattern = re.compile(re.escape(CARD_START) + r".*?" + re.escape(CARD_END), re.DOTALL)
     if pattern.search(markup):
-        updated = pattern.sub(region, markup, count=1)
+        updated = pattern.sub(lambda _match: region, markup, count=1)
     else:
         anchor = '<div class="blog-grid">'
         if anchor not in markup:
@@ -206,7 +206,7 @@ def update_sitemap(posts: list[dict]) -> None:
     region = f"{URL_START}{entries}{URL_END}"
     pattern = re.compile(re.escape(URL_START) + r".*?" + re.escape(URL_END), re.DOTALL)
     if pattern.search(markup):
-        updated = pattern.sub(region, markup, count=1)
+        updated = pattern.sub(lambda _match: region, markup, count=1)
     else:
         updated = markup.replace("</urlset>", region + "</urlset>", 1)
     SITEMAP.write_text(updated, encoding="utf-8", newline="\n")
