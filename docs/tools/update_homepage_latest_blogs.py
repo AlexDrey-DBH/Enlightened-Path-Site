@@ -196,7 +196,7 @@ def main() -> None:
     markup = HOMEPAGE.read_text(encoding="utf-8")
     pattern = re.compile(re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER), re.DOTALL)
     if pattern.search(markup):
-        updated = pattern.sub(render_section(posts), markup, count=1)
+        updated = pattern.sub(lambda _match: render_section(posts), markup, count=1)
     else:
         anchor = '    <section class="section soft">'
         if anchor not in markup:
