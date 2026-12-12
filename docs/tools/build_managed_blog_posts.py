@@ -212,6 +212,34 @@ def update_sitemap(posts: list[dict]) -> None:
     SITEMAP.write_text(updated, encoding="utf-8", newline="\n")
 
 
+def build_redirects(posts: list[dict]) -> None:
+    source = SOURCE.with_name("redirects.json")
+    if not source.is_file():
+        return
+    redirects = json.loads(source.read_text(encoding="utf-8"))
+    active = {post["slug"] for post in posts}
+    for old, new in redirects.items():
+        if not all(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", s) for s in (old, new)):
+            raise SystemExit("Invalid redirect slug")
+        if old in active or new not in active or old == new:
+            raise SystemExit(f"Invalid redirect: {old} -> {new}")
+        target = f"{SITE_URL}/healernextdoor/{new}"
+        safe = html.escape(target, quote=True)
+        path = BLOG_ROOT / old / "index.html"
+        if path.exists() and not any(marker in path.read_text(encoding="utf-8") for marker in ("<!-- MANAGED_BLOG_POST -->", "<!-- MANAGED_BLOG_REDIRECT -->")):
+            raise SystemExit(f"Refusing to overwrite {path}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"""<!doctype html>
+<!-- MANAGED_BLOG_REDIRECT -->
+<html lang="en"><head><meta charset="utf-8">
+<title>Article moved</title>
+<link rel="canonical" href="{safe}">
+<meta http-equiv="refresh" content="0; url={safe}">
+<script>window.location.replace({json.dumps(target)} + window.location.search + window.location.hash);</script>
+</head><body><p>This article has moved. <a href="{safe}">Continue reading</a>.</p></body></html>
+""", encoding="utf-8", newline="\n")
+
+
 def main() -> None:
     posts = load_posts()
     for post in posts:
@@ -219,6 +247,7 @@ def main() -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(article_markup(post), encoding="utf-8", newline="\n")
 
+    build_redirects(posts)
     update_card_region(ROOT / "healernextdoor.html", posts)
     update_card_region(BLOG_ROOT / "index.html", posts)
     for topic_slug in TOPICS:
